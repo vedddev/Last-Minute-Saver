@@ -1,3 +1,24 @@
+from datetime import timedelta
+
+from utils.helper import user_now
+
+
+def today_text():
+    """Tell the AI the user's date and time, and the dates of the next week."""
+
+    now = user_now()
+
+    week = ", ".join(
+        (now + timedelta(days=n)).strftime("%A %Y-%m-%d")
+        for n in range(1, 8)
+    )
+
+    return (
+        f"Today is {now.strftime('%A %Y-%m-%d')} and the time is "
+        f"{now.strftime('%H:%M')}.\nThe next 7 days are: {week}."
+    )
+
+
 TASK_PLANNER_PROMPT = """
 You are Athena AI, an intelligent productivity assistant.
 
@@ -35,8 +56,11 @@ Rules:
    Personal
    Career
    Finance
-5. Never explain.
-6. Never use markdown.
+5. deadline must be a date written as YYYY-MM-DD, or YYYY-MM-DD HH:MM if the
+   user gives a time. Work out words like "tomorrow" or "Friday" from today's
+   date. Use "" if the user gives no deadline.
+6. Never explain.
+7. Never use markdown.
 """
 
 COACH_PROMPT = """

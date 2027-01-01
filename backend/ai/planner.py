@@ -1,7 +1,7 @@
 from groq import Groq
 
 from config import Config
-from ai.prompts import TASK_PLANNER_PROMPT
+from ai.prompts import TASK_PLANNER_PROMPT, today_text
 from utils.json_parser import parse_llm_json
 
 client = Groq(
@@ -13,6 +13,7 @@ def generate_plan(user_prompt):
 
     prompt = f"""
 {TASK_PLANNER_PROMPT}
+{today_text()}
 
 User:
 

@@ -1,5 +1,5 @@
 from ai.client import client, MODEL
-from ai.prompts import CHAT_PROMPT
+from ai.prompts import CHAT_PROMPT, today_text
 
 
 def ask_chat(tasks, message):
@@ -42,7 +42,7 @@ User Question
 
                 "role":"system",
 
-                "content":CHAT_PROMPT
+                "content":f"{CHAT_PROMPT}\n{today_text()}"
 
             },
 

@@ -1,5 +1,5 @@
 from ai.client import client, MODEL
-from ai.prompts import COACH_PROMPT
+from ai.prompts import COACH_PROMPT, today_text
 from utils.json_parser import parse_llm_json
 
 
@@ -26,7 +26,7 @@ Status: {t.status}
 
             {
                 "role":"system",
-                "content":COACH_PROMPT
+                "content":f"{COACH_PROMPT}\n{today_text()}"
             },
 
             {
