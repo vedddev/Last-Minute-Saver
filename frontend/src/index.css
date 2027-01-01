@@ -144,7 +144,7 @@ textarea.input { resize: vertical; line-height: 1.55; }
   display: inline-flex; align-items: center; gap: 10px; justify-self: start;
   color: var(--ink); font: 700 20px/1 var(--display); text-decoration: none;
 }
-.brand svg { width: 30px; height: 30px; }
+.brand svg { width: 34px; height: 34px; }
 
 .nav { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--panel); }
 .nav a {
