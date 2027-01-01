@@ -1,24 +1,26 @@
 from datetime import datetime, timedelta
 
 PRIORITY_ORDER = {
-    "High": 0,
-    "Medium": 1,
-    "Low": 2
+    "high": 0,
+    "medium": 1,
+    "low": 2
 }
 
 
 def schedule_tasks(tasks, available_hours):
 
+    # Tasks without a time estimate can't be placed on the timeline
+    unscheduled = [t for t in tasks if not t["estimated_time"]]
+
     tasks = sorted(
-        tasks,
+        (t for t in tasks if t["estimated_time"]),
         key=lambda t: (
-            PRIORITY_ORDER.get(t["priority"], 3),
-            t["deadline"]
+            PRIORITY_ORDER.get((t["priority"] or "").lower(), 3),
+            t["deadline"] or "9999"  # no deadline sorts last
         )
     )
 
     timeline = []
-    unscheduled = []
 
     current_day = datetime.now().replace(hour=9, minute=0, second=0, microsecond=0)
 

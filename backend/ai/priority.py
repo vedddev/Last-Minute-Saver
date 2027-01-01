@@ -9,10 +9,12 @@ def calculate_priority(tasks):
 
         score = 0
 
-        # Priority weight
-        if t.priority == "High":
+        # Priority weight (tasks are saved as both "High" and "high")
+        priority = (t.priority or "").lower()
+
+        if priority == "high":
             score += 50
-        elif t.priority == "Medium":
+        elif priority == "medium":
             score += 30
         else:
             score += 10

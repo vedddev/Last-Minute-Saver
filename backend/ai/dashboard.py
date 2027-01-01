@@ -14,7 +14,7 @@ def generate_dashboard(tasks):
 
     for t in tasks:
 
-        if t.status == "Completed":
+        if (t.status or "").lower() == "completed":
             completed += 1
         else:
             pending += 1

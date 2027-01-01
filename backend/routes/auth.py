@@ -58,8 +58,17 @@ def update_profile():
 
     data = request.get_json()
 
-    user.name = data.get("name", user.name)
-    user.email = data.get("email", user.email)
+    name = (data.get("name", user.name) or "").strip()
+    email = (data.get("email", user.email) or "").strip()
+
+    if not name or not email:
+        return jsonify({
+            "success": False,
+            "message": "Name and email are required."
+        }), 400
+
+    user.name = name
+    user.email = email
 
     db.session.commit()
 

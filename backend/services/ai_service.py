@@ -54,8 +54,9 @@ class AIService:
         print("Received slots:", slots)
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
 
         print("Tasks:", len(tasks))
@@ -85,8 +86,9 @@ class AIService:
         from ai.coach import generate_coach
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
 
         result = generate_coach(tasks)
@@ -121,8 +123,9 @@ class AIService:
         from ai.priority import calculate_priority
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
 
         result = calculate_priority(tasks)
@@ -154,8 +157,9 @@ class AIService:
         from ai.analyzer import analyze_tasks
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
 
         result = analyze_tasks(tasks)

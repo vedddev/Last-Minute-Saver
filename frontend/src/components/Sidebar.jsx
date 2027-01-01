@@ -15,6 +15,7 @@ import {
   RiMenuUnfoldLine,
   RiSparklingLine,
 } from "react-icons/ri";
+import { useAuth } from "../context/AuthContext";
 
 const MotionLink = motion.create(Link);
 
@@ -261,6 +262,7 @@ function Logo({ collapsed }) {
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 export default function Sidebar({ onWidthChange }) {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
 
   const width = collapsed ? 72 : 240;
@@ -280,8 +282,7 @@ export default function Sidebar({ onWidthChange }) {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("refresh_token");
+    logout();
     sessionStorage.clear();
     navigate("/login", { replace: true });
   };

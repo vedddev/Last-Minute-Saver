@@ -12,16 +12,9 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("athena_token");
 
-    console.log("========== API REQUEST ==========");
-    console.log("URL:", config.url);
-    console.log("Token:", token);
-
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-
-    console.log("Headers:", config.headers);
-    console.log("=================================");
 
     return config;
   },

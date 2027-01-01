@@ -10,6 +10,7 @@ import {
   RiCheckboxCircleLine,
   RiCloseLine,
 } from "react-icons/ri";
+import { useAuth } from "../context/AuthContext";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getGreeting() {
@@ -139,6 +140,7 @@ function NotifDropdown({ onClose }) {
 
 // ─── Avatar Dropdown ──────────────────────────────────────────────────────────
 function AvatarDropdown({ onClose }) {
+  const { logout } = useAuth();
   const menuItems = [
     { icon: RiUserLine, label: "Profile" },
     { icon: RiSettings4Line, label: "Settings" },
@@ -226,6 +228,7 @@ function AvatarDropdown({ onClose }) {
 
       <div style={{ padding: "8px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
         <motion.button
+          onClick={logout}
           whileHover={{ background: "rgba(239,68,68,0.1)" }}
           style={{
             display: "flex",

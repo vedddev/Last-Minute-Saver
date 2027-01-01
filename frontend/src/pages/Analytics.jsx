@@ -408,7 +408,7 @@ export default function Analytics() {
     try {
       const res = await aiService.analyze();
       console.log("Analytics API:", res.data);
-      setData(res.data);
+      setData(res.data.analysis);
     } catch (e) {
       setError(e?.response?.data?.message ?? "Failed to load analytics.");
     } finally { setLoading(false); }
