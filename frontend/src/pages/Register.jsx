@@ -1,113 +1,42 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { RiEyeLine, RiEyeOffLine } from 'react-icons/ri';
-import { useAuth } from '../context/AuthContext';
-import AuthLayout from '../components/AuthLayout';
-import styles from './Auth.module.css';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import AuthLayout from "../components/AuthLayout";
+import PasswordInput from "../components/PasswordInput";
+import { errorText } from "../utils/tasks";
 
 export default function Register() {
-  const [name, setName]         = useState('');
-  const [email, setEmail]       = useState('');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw]     = useState(false);
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState('');
-  const { register }            = useAuth();
-  const navigate                = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const { register } = useAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (!name || !email || !password) {
-      setError('Please fill in all fields.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-    setLoading(true);
-    setError('');
+    setBusy(true);
+    setError(null);
     try {
       await register(name.trim(), email, password);
-      navigate('/login', { state: { registered: true } });
+      navigate("/login", { state: { registered: true } });
     } catch (err) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Registration failed. Try again.');
-    } finally {
-      setLoading(false);
+      setError(errorText(err, "Couldn't reach Athena. Check your connection and try again."));
+      setBusy(false);
     }
   };
 
   return (
-    <AuthLayout backTo="/">
-      <h1 className={styles.heading}>Create an account</h1>
-      <p className={styles.switchText}>
-        Already have an account?{' '}
-        <Link to="/login" className={styles.link}>Log in</Link>
-      </p>
-
-      <form onSubmit={handleSubmit} className={styles.form}>
-        {error && (
-          <motion.div
-            className={styles.errorBanner}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-          >
-            {error}
-          </motion.div>
-        )}
-
-        <div className={styles.field}>
-          <input
-            type="text"
-            className={styles.input}
-            placeholder="Full name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="name"
-          />
-        </div>
-
-        <div className={styles.field}>
-          <input
-            type="email"
-            className={styles.input}
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
-        </div>
-
-        <div className={styles.field}>
-          <div className={styles.inputWrap}>
-            <input
-              type={showPw ? 'text' : 'password'}
-              className={`${styles.input} ${styles.inputWithIcon}`}
-              placeholder="Password (min. 6 characters)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              className={styles.eyeBtn}
-              onClick={() => setShowPw((s) => !s)}
-              aria-label={showPw ? 'Hide password' : 'Show password'}
-            >
-              {showPw ? <RiEyeOffLine size={17} /> : <RiEyeLine size={17} />}
-            </button>
-          </div>
-        </div>
-
-        <motion.button
-          type="submit"
-          className={styles.submitBtn}
-          disabled={loading}
-          whileTap={{ scale: 0.98 }}
-        >
-          {loading ? <span className={styles.spinner} /> : 'Create account'}
-        </motion.button>
+    <AuthLayout>
+      <h1>Create an account</h1>
+      <p>Already have one? <Link to="/login">Log in</Link></p>
+      <form onSubmit={submit}>
+        {error && <p className="notice" role="alert">{error}</p>}
+        <label className="field"><span>Name</span><input className="input" required maxLength={100} pattern=".*\S.*" title="Enter your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span>Email</span><input className="input" type="email" required maxLength={120} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="field"><span>Password (6 or more characters)</span><PasswordInput required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
       </form>
     </AuthLayout>
   );

@@ -5,7 +5,7 @@ export default function ProtectedRoute({ children }) {
   const { loading, isAuthenticated } = useAuth();
 
   if (loading) {
-    return <h2>Loading...</h2>;
+    return <main className="page" aria-busy="true" aria-label="Loading" />;
   }
 
   if (!isAuthenticated) {
@@ -13,4 +13,4 @@ export default function ProtectedRoute({ children }) {
   }
 
   return children;
-}
+}
