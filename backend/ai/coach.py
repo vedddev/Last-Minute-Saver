@@ -1,7 +1,6 @@
-import json
-
 from ai.client import client, MODEL
 from ai.prompts import COACH_PROMPT
+from utils.json_parser import parse_llm_json
 
 
 def generate_coach(tasks):
@@ -41,6 +40,6 @@ Status: {t.status}
 
     )
 
-    return json.loads(
+    return parse_llm_json(
         response.choices[0].message.content
     )

@@ -1,134 +1,110 @@
-from datetime import datetime
-from collections import defaultdict
+from collections import Counter
+from datetime import datetime, timedelta
+
+from utils.helper import is_completed, parse_deadline
 
 
-def analyze_tasks(tasks):
-    now = datetime.now()
+def current_streak(days, today):
+    """Count consecutive days with a completed task, up to today or yesterday."""
 
-    total_tasks = len(tasks)
-    completed_tasks = 0
+    day = today if today in days else today - timedelta(days=1)
+    streak = 0
 
-    total_score = 100
+    while day in days:
+        streak += 1
+        day -= timedelta(days=1)
+
+    return streak
+
+
+def find_high_risk(tasks, now):
+
     high_risk = []
-
-    weekly = defaultdict(int)
-    monthly = defaultdict(int)
-
-    total_estimated_minutes = 0
 
     for task in tasks:
 
-        # Safe estimated time
-        estimated_minutes = task.estimated_time or 0
-        total_estimated_minutes += estimated_minutes
+        deadline = parse_deadline(task.deadline)
 
-        # Completed tasks
-        if task.status and task.status.lower() == "completed":
-            completed_tasks += 1
-
-        # -----------------------------
-        # Parse deadline safely
-        # -----------------------------
-        deadline = None
-
-        if task.deadline:
-
-            try:
-                # Format: 2026-06-30 18:30
-                deadline = datetime.strptime(
-                    task.deadline,
-                    "%Y-%m-%d %H:%M"
-                )
-
-            except ValueError:
-
-                try:
-                    # Format: 2026-06-30
-                    deadline = datetime.strptime(
-                        task.deadline,
-                        "%Y-%m-%d"
-                    )
-
-                except ValueError:
-                    print(f"Invalid deadline format: {task.deadline}")
-
-        # If deadline couldn't be parsed
         if deadline is None:
             continue
 
-        hours_left = (
-            deadline - now
-        ).total_seconds() / 3600
+        hours_left = (deadline - now).total_seconds() / 3600
+        estimated_hours = (task.estimated_time or 0) / 60
 
-        estimated_hours = estimated_minutes / 60
-
-        # -----------------------------
-        # Risk Prediction
-        # -----------------------------
         if hours_left <= estimated_hours:
 
-            probability = 95
-            risk = "High"
-            recommendation = "Start immediately."
-
-        elif hours_left <= estimated_hours * 2:
-
-            probability = 70
-            risk = "Medium"
-            recommendation = "Work on this today."
-
-        else:
-
-            probability = 20
-            risk = "Low"
-            recommendation = "On schedule."
-
-        if risk == "High":
-
             high_risk.append({
-
                 "title": task.title,
-
-                "risk": risk,
-
-                "completion_probability": 100 - probability,
-
+                "risk": "High",
+                "completion_probability": 5,
                 "reason": "Not enough time before deadline.",
-
-                "recommendation": recommendation
-
+                "recommendation": "Start immediately."
             })
 
-            total_score -= 15
+    return high_risk
 
-        # -----------------------------
-        # Weekly Analytics
-        # -----------------------------
-        day = deadline.strftime("%a")
-        weekly[day] += 1
 
-        # -----------------------------
-        # Monthly Analytics
-        # -----------------------------
-        week = "Week " + deadline.strftime("%U")
-        monthly[week] += 1
+def analyze_tasks(tasks):
 
-    # -----------------------------
-    # Final Statistics
-    # -----------------------------
-    total_score = max(total_score, 0)
+    now = datetime.now()
+    today = now.date()
+
+    completed = [t for t in tasks if is_completed(t)]
+    unfinished = [t for t in tasks if not is_completed(t)]
+
+    # Tasks completed before completed_at existed have no completion date,
+    # so they only count towards the completion rate
+    dated = [t for t in completed if t.completed_at]
+
+    per_day = Counter(t.completed_at.date() for t in dated)
+
+    # Last 7 days, oldest first
+    week = [today - timedelta(days=n) for n in range(6, -1, -1)]
+
+    weekly = [
+        {"label": day.strftime("%a"), "value": per_day[day]}
+        for day in week
+    ]
+
+    # Last 4 weeks (Monday to Sunday), oldest first
+    monday = today - timedelta(days=today.weekday())
+
+    monthly = []
+
+    for n in range(3, -1, -1):
+        start = monday - timedelta(weeks=n)
+        monthly.append({
+            "label": start.strftime("%b %d"),
+            "value": sum(per_day[start + timedelta(days=d)] for d in range(7))
+        })
+
+    per_weekday = Counter(t.completed_at.strftime("%A") for t in dated)
+
+    focus_minutes = sum(
+        t.estimated_time or 0
+        for t in dated
+        if t.completed_at.date() >= week[0]
+    )
+
+    with_deadline = [
+        (t.completed_at, parse_deadline(t.deadline))
+        for t in dated
+        if parse_deadline(t.deadline)
+    ]
+
+    on_time = sum(done <= deadline for done, deadline in with_deadline)
 
     completion_rate = (
-        round((completed_tasks / total_tasks) * 100)
-        if total_tasks
+        round(len(completed) / len(tasks) * 100)
+        if tasks
         else 0
     )
 
-    focus_hours = round(total_estimated_minutes / 60, 1)
+    high_risk = find_high_risk(unfinished, now)
 
     insights = []
 
-    if completion_rate < 60:
+    if tasks and completion_rate < 60:
         insights.append(
             "Your task completion rate is low. Finish pending work before creating new tasks."
         )
@@ -140,42 +116,37 @@ def analyze_tasks(tasks):
 
     if completion_rate > 80:
         insights.append(
-            "Excellent productivity this week!"
+            "Excellent productivity! You've completed most of your tasks."
         )
 
     return {
 
-        "productivity_score": total_score,
+        "productivity_score": max(100 - 15 * len(high_risk), 0),
 
         "completion_rate": completion_rate,
 
-        "completed_tasks": completed_tasks,
+        # None until a task with a deadline has been completed
+        "on_time_rate": (
+            round(on_time / len(with_deadline) * 100)
+            if with_deadline
+            else None
+        ),
 
-        "total_tasks": total_tasks,
+        "completed_tasks": len(completed),
 
-        "focus_time": focus_hours,
+        "total_tasks": len(tasks),
 
-        "streak": 7,
+        "focus_time": round(focus_minutes / 60, 1),
 
-        "weekly": [
-            {
-                "label": day,
-                "value": count
-            }
-            for day, count in weekly.items()
-        ],
+        "streak": current_streak(per_day, today),
 
-        "monthly": [
-            {
-                "label": week,
-                "value": count
-            }
-            for week, count in monthly.items()
-        ],
+        "weekly": weekly if any(d["value"] for d in weekly) else [],
+
+        "monthly": monthly if any(w["value"] for w in monthly) else [],
 
         "most_productive_day": (
-            max(weekly, key=weekly.get)
-            if weekly
+            per_weekday.most_common(1)[0][0]
+            if per_weekday
             else None
         ),
 

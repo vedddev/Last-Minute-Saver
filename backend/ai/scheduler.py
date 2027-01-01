@@ -1,24 +1,26 @@
 from datetime import datetime, timedelta
 
 PRIORITY_ORDER = {
-    "High": 0,
-    "Medium": 1,
-    "Low": 2
+    "high": 0,
+    "medium": 1,
+    "low": 2
 }
 
 
 def schedule_tasks(tasks, available_hours):
 
+    # Tasks without a time estimate can't be placed on the timeline
+    unscheduled = [t for t in tasks if not t["estimated_time"]]
+
     tasks = sorted(
-        tasks,
+        (t for t in tasks if t["estimated_time"]),
         key=lambda t: (
-            PRIORITY_ORDER.get(t["priority"], 3),
-            t["deadline"]
+            PRIORITY_ORDER.get((t["priority"] or "").lower(), 3),
+            t["deadline"] or "9999"  # no deadline sorts last
         )
     )
 
     timeline = []
-    unscheduled = []
 
     current_day = datetime.now().replace(hour=9, minute=0, second=0, microsecond=0)
 
@@ -26,30 +28,32 @@ def schedule_tasks(tasks, available_hours):
 
         remaining = hours * 60
 
-        while tasks:
+        waiting = []
 
-            task = tasks[0]
+        for task in tasks:
 
-            if task["estimated_time"] <= remaining:
+            # Too long for what's left of today: keep it for a later day
+            # and carry on with the tasks that do fit
+            if task["estimated_time"] > remaining:
+                waiting.append(task)
+                continue
 
-                start = current_day
+            start = current_day
 
-                end = start + timedelta(minutes=task["estimated_time"])
+            end = start + timedelta(minutes=task["estimated_time"])
 
-                timeline.append({
-                    "title": task["title"],
-                    "date": start.strftime("%Y-%m-%d"),
-                    "start": start.strftime("%H:%M"),
-                    "end": end.strftime("%H:%M"),
-                    "priority": task["priority"]
-                })
+            timeline.append({
+                "title": task["title"],
+                "date": start.strftime("%Y-%m-%d"),
+                "start": start.strftime("%H:%M"),
+                "end": end.strftime("%H:%M"),
+                "priority": task["priority"]
+            })
 
-                current_day = end
-                remaining -= task["estimated_time"]
-                tasks.pop(0)
+            current_day = end
+            remaining -= task["estimated_time"]
 
-            else:
-                break
+        tasks = waiting
 
         current_day = current_day.replace(hour=9, minute=0) + timedelta(days=1)
 

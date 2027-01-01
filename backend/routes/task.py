@@ -1,11 +1,23 @@
-from flask import Blueprint, request, jsonify
+from datetime import datetime
+
+from flask import Blueprint, abort, jsonify
 
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 from extensions import db
 from models.task import Task
+from utils.helper import is_completed, json_body
+from utils.validation import clean_task
 
 task_bp = Blueprint("task", __name__)
+
+
+def read_task():
+
+    try:
+        return clean_task(json_body())
+    except ValueError as error:
+        abort(400, description=str(error))
 
 
 # =====================================================
@@ -47,18 +59,18 @@ def add_task():
 
     user_id = int(get_jwt_identity())
 
-    data = request.get_json()
+    data = read_task()
 
-    task = Task(
-        user_id=user_id,
-        title=data["title"],
-        description=data.get("description"),
-        deadline=data.get("deadline"),
-        estimated_time=data.get("estimated_time"),
-        priority=data.get("priority", "medium"),
-        status=data.get("status", "pending"),
-        category=data.get("category")
-    )
+    if "title" not in data:
+        abort(400, description="Title is required.")
+
+    data["priority"] = data.get("priority") or "medium"
+    data["status"] = data.get("status") or "pending"
+
+    task = Task(user_id=user_id, **data)
+
+    if is_completed(task):
+        task.completed_at = datetime.now()
 
     db.session.add(task)
     db.session.commit()
@@ -91,18 +103,17 @@ def update_task(id):
             "message": "Task not found"
         }), 404
 
-    data = request.get_json()
+    data = read_task()
 
-    task.title = data.get("title", task.title)
-    task.description = data.get("description", task.description)
-    task.deadline = data.get("deadline", task.deadline)
-    task.estimated_time = data.get(
-        "estimated_time",
-        task.estimated_time
-    )
-    task.priority = data.get("priority", task.priority)
-    task.status = data.get("status", task.status)
-    task.category = data.get("category", task.category)
+    was_completed = is_completed(task)
+
+    for field, value in data.items():
+        setattr(task, field, value)
+
+    if not is_completed(task):
+        task.completed_at = None
+    elif not was_completed:
+        task.completed_at = datetime.now()
 
     db.session.commit()
 

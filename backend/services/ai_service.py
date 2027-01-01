@@ -2,7 +2,7 @@ from ai.planner import generate_plan
 from extensions import db
 from models.task import Task
 from ai.scheduler import schedule_tasks
-from ai.analyzer import analyze_tasks
+from utils.validation import clean_task
 
 
 class AIService:
@@ -10,36 +10,38 @@ class AIService:
     @staticmethod
     def create_plan(user_id, prompt):
 
-            result = generate_plan(prompt)
+            try:
+                result = generate_plan(prompt)
+            except ValueError:
+                return {
+                    "success": False,
+                    "message": "The AI reply could not be read. Please try again."
+                }, 502
 
             saved_tasks = []
 
-            for item in result.get("tasks", []):
+            for item in result.get("tasks") or []:
 
-                task = Task(
+                try:
+                    task = clean_task(item)
+                except (TypeError, ValueError):
+                    # Skip entries the AI returned in an unusable form
+                    continue
 
-                    user_id=user_id,
+                if "title" not in task:
+                    continue
 
-                    title=item.get("title"),
+                db.session.add(Task(user_id=int(user_id), **task))
+                saved_tasks.append(task)
 
-                    description=item.get("description"),
+            if not saved_tasks:
+                return {
+                    "success": False,
+                    "message": "No tasks were found in your request. Try adding more detail."
+                }, 422
 
-                    deadline=item.get("deadline"),
-
-                    estimated_time=item.get("estimated_time"),
-
-                    priority=item.get("priority"),
-
-                    category=item.get("category")
-
-                )
-
-                # print("Saving task:", item)
-                db.session.add(task)
-                saved_tasks.append(item)
-                # print("Saved!")
             db.session.commit()
-            print("Total tasks:", Task.query.count())
+
             return {
 
                 "success": True,
@@ -47,18 +49,15 @@ class AIService:
                 "tasks": saved_tasks
 
             }, 200
-            
+
     @staticmethod
     def create_schedule(user_id, slots):
 
-        print("Received slots:", slots)
-
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
-
-        print("Tasks:", len(tasks))
 
         task_data = []
 
@@ -69,8 +68,6 @@ class AIService:
                 "estimated_time": t.estimated_time,
                 "priority": t.priority
             })
-
-        print(task_data)
 
         result = schedule_tasks(task_data, slots)
 
@@ -85,11 +82,18 @@ class AIService:
         from ai.coach import generate_coach
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
 
-        result = generate_coach(tasks)
+        try:
+            result = generate_coach(tasks)
+        except ValueError:
+            return {
+                "success": False,
+                "message": "The AI reply could not be read. Please try again."
+            }, 502
 
         return {
             "success": True,
@@ -121,8 +125,9 @@ class AIService:
         from ai.priority import calculate_priority
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
+        ).filter(
+            db.func.lower(Task.status) == "pending"
         ).all()
 
         result = calculate_priority(tasks)
@@ -154,8 +159,7 @@ class AIService:
         from ai.analyzer import analyze_tasks
 
         tasks = Task.query.filter_by(
-            user_id=int(user_id),
-            status="Pending"
+            user_id=int(user_id)
         ).all()
 
         result = analyze_tasks(tasks)

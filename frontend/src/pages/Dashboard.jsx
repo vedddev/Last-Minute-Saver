@@ -557,7 +557,7 @@ export default function Dashboard() {
 
       const [dashRes, coachRes, tasksRes, priRes] = results;
 
-      if (dashRes.status === "fulfilled") setDashboard(dashRes.value.data);
+      if (dashRes.status === "fulfilled") setDashboard(dashRes.value.data.dashboard);
       else errs.push("Dashboard data unavailable.");
 
       if (coachRes.status === "fulfilled") setCoach(coachRes.value.data.coach);

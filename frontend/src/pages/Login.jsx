@@ -93,12 +93,6 @@ export default function Login() {
           </div>
         </div>
 
-        <div className={styles.forgotRow}>
-          <a href="#" className={styles.forgotLink} onClick={(e) => e.preventDefault()}>
-            Forgot password?
-          </a>
-        </div>
-
         <motion.button
           type="submit"
           className={styles.submitBtn}

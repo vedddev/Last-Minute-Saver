@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   RiTaskLine, RiAddLine, RiSearchLine, RiFilterLine,
@@ -330,7 +331,18 @@ export default function Tasks() {
   const [tasks, setTasks]       = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
-  const [search, setSearch]     = useState("");
+  const [params]                = useSearchParams();
+  const { key: visitKey }       = useLocation();
+  const query                   = params.get("q") ?? "";
+  const [search, setSearch]     = useState(query);
+  const [lastVisit, setLastVisit] = useState(visitKey);
+
+  // Apply each new navbar search, even when already on this page
+  if (visitKey !== lastVisit) {
+    setLastVisit(visitKey);
+    setSearch(query);
+  }
+
   const [filter, setFilter]     = useState("All");
   const [modal, setModal]       = useState(null);  // null | "add" | task object
   const [saving, setSaving]     = useState(false);

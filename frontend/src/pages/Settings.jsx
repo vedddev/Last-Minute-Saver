@@ -10,6 +10,7 @@ import {
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
 const T = {
@@ -213,6 +214,7 @@ function PasswordModal({ onClose, onSave, saving }) {
 
 // ─── Settings page ────────────────────────────────────────────────────────────
 export default function Settings() {
+  const { logout } = useAuth();
   const [sidebarWidth, setSidebarWidth]   = useState(240);
   const [profile, setProfile]             = useState({ name: "", email: "" });
   const [prefs, setPrefs]                 = useState({ dark_mode: true, notifications: true, ai_suggestions: true, auto_scheduling: false });
@@ -230,11 +232,11 @@ export default function Settings() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await api.get("/user/profile");
-        const d = res.data;
+        const res = await api.get("/auth/profile");
+        const d = res.data.user;
         setProfile({ name: d?.name ?? d?.username ?? "", email: d?.email ?? "" });
         if (d?.preferences) setPrefs((p) => ({ ...p, ...d.preferences }));
-      } catch { /* profile endpoint may not exist yet */ }
+      } catch { showToast("Could not load your profile.", "error"); }
       finally { setLoadingProfile(false); }
     })();
   }, []);
@@ -258,7 +260,7 @@ export default function Settings() {
   const changePassword = async (form) => {
     setPwSaving(true);
     try {
-      await api.put("/user/password", { current_password: form.current, new_password: form.newPass });
+      await api.put("/auth/password", { current_password: form.current, new_password: form.newPass });
       showToast("Password updated.");
       setShowPwModal(false);
     } catch (e) { showToast(e?.response?.data?.message ?? "Password change failed.", "error"); }
@@ -266,8 +268,7 @@ export default function Settings() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("refresh_token");
+    logout();
     sessionStorage.clear();
     window.location.href = "/login";
   };
@@ -275,7 +276,7 @@ export default function Settings() {
   const handleDeleteAccount = async () => {
     setDeleteLoading(true);
     try {
-      await api.delete("/user/account");
+      await api.delete("/auth/account");
       localStorage.clear();
       window.location.href = "/login";
     } catch (e) { showToast(e?.response?.data?.message ?? "Delete failed.", "error"); setDeleteLoading(false); setShowDelete(false); }

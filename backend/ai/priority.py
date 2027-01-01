@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from utils.helper import parse_deadline
+
 def calculate_priority(tasks):
 
     result = []
@@ -9,10 +11,12 @@ def calculate_priority(tasks):
 
         score = 0
 
-        # Priority weight
-        if t.priority == "High":
+        # Priority weight (tasks are saved as both "High" and "high")
+        priority = (t.priority or "").lower()
+
+        if priority == "high":
             score += 50
-        elif t.priority == "Medium":
+        elif priority == "medium":
             score += 30
         else:
             score += 10
@@ -22,18 +26,15 @@ def calculate_priority(tasks):
         score += min(estimated // 30, 20)
 
         # Deadline urgency
-        try:
-            deadline = datetime.strptime(t.deadline, "%Y-%m-%d %H:%M")
+        deadline = parse_deadline(t.deadline)
+
+        if deadline:
             hours_left = (deadline - now).total_seconds() / 3600
 
             if hours_left <= 24:
                 score += 30
             elif hours_left <= 72:
                 score += 15
-
-        except Exception:
-            # Ignore deadlines that aren't in the expected format
-            pass
 
         score = min(score, 100)
 

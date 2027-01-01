@@ -23,4 +23,9 @@ def parse_llm_json(text):
     if start != -1 and end != -1:
         text = text[start:end + 1]
 
-    return json.loads(text)
+    result = json.loads(text)
+
+    if not isinstance(result, dict):
+        raise ValueError("LLM did not return a JSON object.")
+
+    return result

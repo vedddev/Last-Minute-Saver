@@ -1,21 +1,32 @@
 from flask import Blueprint
-from flask import request
+from flask import abort
 from flask import jsonify
 
 from flask_jwt_extended import jwt_required
 from flask_jwt_extended import get_jwt_identity
 
 from services.ai_service import AIService
+from utils.helper import json_body
 
 ai_bp = Blueprint("ai", __name__)
+
+
+def required_text(data, field):
+
+    value = data.get(field)
+
+    if not isinstance(value, str) or not value.strip():
+        abort(400, description=f"{field.capitalize()} is required.")
+
+    return value
 
 
 @ai_bp.route("/plan", methods=["POST"])
 @jwt_required()
 def planner():
 
-    data = request.get_json()
-    prompt = data.get("prompt")
+    data = json_body()
+    prompt = required_text(data, "prompt")
     user_id = get_jwt_identity()
     response, status = AIService.create_plan(
         user_id,
@@ -28,15 +39,19 @@ def schedule():
 
     user_id = get_jwt_identity()
 
-    data = request.get_json()
-
-    print("="*50)
-    print("Incoming JSON:", data)
-    print("User:", user_id)
+    data = json_body()
 
     slots = data.get("available_hours")
 
-    print("Slots:", slots)
+    valid = isinstance(slots, list) and slots and all(
+        type(hours) in (int, float) and 0 <= hours <= 24
+        for hours in slots
+    )
+
+    if not valid:
+        abort(400, description=(
+            "available_hours must be a list of hours per day (0 to 24)."
+        ))
 
     response, status = AIService.create_schedule(
         user_id,
@@ -72,9 +87,9 @@ def chat():
 
     user_id = get_jwt_identity()
 
-    data = request.get_json()
+    data = json_body()
 
-    message = data.get("message")
+    message = required_text(data, "message")
 
     response, status = AIService.chat(
         user_id,
