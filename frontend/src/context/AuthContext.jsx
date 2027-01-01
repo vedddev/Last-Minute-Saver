@@ -14,9 +14,13 @@ export function AuthProvider({ children }) {
       setUser(stored);
       authService.getProfile()
         .then(data => setUser(data.user || data))
-        .catch(() => {
-          authService.logout();
-          setUser(null);
+        .catch((error) => {
+          // Only log out when the server rejects the login. If it can't be
+          // reached (offline, or still starting up), carry on as before.
+          if ([401, 404, 422].includes(error.response?.status)) {
+            authService.logout();
+            setUser(null);
+          }
         })
         .finally(() => setLoading(false));
     } else {

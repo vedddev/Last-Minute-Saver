@@ -1,11 +1,9 @@
-from datetime import datetime
-
-from utils.helper import parse_deadline
+from utils.helper import parse_deadline, user_now
 
 def calculate_priority(tasks):
 
     result = []
-    now = datetime.now()
+    now = user_now()
 
     for t in tasks:
 

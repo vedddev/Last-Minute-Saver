@@ -2,6 +2,7 @@ from ai.planner import generate_plan
 from extensions import db
 from models.task import Task
 from ai.scheduler import schedule_tasks
+from utils.helper import is_completed, user_now
 from utils.validation import clean_task
 
 
@@ -55,13 +56,15 @@ class AIService:
 
         tasks = Task.query.filter_by(
             user_id=int(user_id)
-        ).filter(
-            db.func.lower(Task.status) == "pending"
         ).all()
 
         task_data = []
 
         for t in tasks:
+
+            if is_completed(t):
+                continue
+
             task_data.append({
                 "title": t.title,
                 "deadline": t.deadline,
@@ -69,7 +72,7 @@ class AIService:
                 "priority": t.priority
             })
 
-        result = schedule_tasks(task_data, slots)
+        result = schedule_tasks(task_data, slots, user_now())
 
         return {
             "success": True,

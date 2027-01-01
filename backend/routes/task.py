@@ -1,12 +1,10 @@
-from datetime import datetime
-
 from flask import Blueprint, abort, jsonify
 
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 from extensions import db
 from models.task import Task
-from utils.helper import is_completed, json_body
+from utils.helper import is_completed, json_body, user_now
 from utils.validation import clean_task
 
 task_bp = Blueprint("task", __name__)
@@ -70,7 +68,7 @@ def add_task():
     task = Task(user_id=user_id, **data)
 
     if is_completed(task):
-        task.completed_at = datetime.now()
+        task.completed_at = user_now()
 
     db.session.add(task)
     db.session.commit()
@@ -113,7 +111,7 @@ def update_task(id):
     if not is_completed(task):
         task.completed_at = None
     elif not was_completed:
-        task.completed_at = datetime.now()
+        task.completed_at = user_now()
 
     db.session.commit()
 
