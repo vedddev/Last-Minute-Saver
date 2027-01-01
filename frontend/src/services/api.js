@@ -16,6 +16,9 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // Minutes ahead of UTC, so the server can work out the user's own date and time
+    config.headers["X-UTC-Offset"] = -new Date().getTimezoneOffset();
+
     return config;
   },
   (error) => Promise.reject(error)

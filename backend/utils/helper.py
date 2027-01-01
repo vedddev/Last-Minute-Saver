@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from flask import abort, request
 
@@ -6,6 +6,23 @@ from flask import abort, request
 def current_time():
 
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def user_now():
+    """Current time where the user is.
+
+    The browser sends its UTC offset in minutes, because the server usually
+    runs in UTC. Without a usable offset, this is the server's own time.
+    """
+
+    offset = request.headers.get("X-UTC-Offset", type=int)
+
+    if offset is None or abs(offset) > 14 * 60:
+        return datetime.now()
+
+    utc = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    return utc + timedelta(minutes=offset)
 
 
 def json_body():

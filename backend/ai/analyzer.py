@@ -1,7 +1,7 @@
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import timedelta
 
-from utils.helper import is_completed, parse_deadline
+from utils.helper import is_completed, parse_deadline, user_now
 
 
 def current_streak(days, today):
@@ -46,7 +46,7 @@ def find_high_risk(tasks, now):
 
 def analyze_tasks(tasks):
 
-    now = datetime.now()
+    now = user_now()
     today = now.date()
 
     completed = [t for t in tasks if is_completed(t)]

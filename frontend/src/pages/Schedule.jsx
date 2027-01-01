@@ -6,7 +6,6 @@ import { useTasks } from "../context/tasksContext";
 import { errorText, formatMinutes, toDateKey } from "../utils/tasks";
 
 const HOURS_PER_DAY = [8, 8, 8, 8, 8];
-const START = 9;
 const END = 17;
 const HOUR_PX = 76;
 
@@ -29,15 +28,17 @@ function weekOf(anchor) {
 }
 
 function DayGrid({ items, isToday }) {
+  // Today's plan begins at the current time, so skip the empty hours before it
+  const first = Math.floor(toMinutes(items[0].start) / 60);
   const now = new Date();
-  const nowTop = ((now.getHours() - START) * 60 + now.getMinutes()) * (HOUR_PX / 60);
-  const showNow = isToday && now.getHours() >= START && now.getHours() < END;
+  const nowTop = ((now.getHours() - first) * 60 + now.getMinutes()) * (HOUR_PX / 60);
+  const showNow = isToday && now.getHours() >= first && now.getHours() < END;
 
   return (
     <div className="hours" style={{ marginTop: 10 }}>
-      {Array.from({ length: END - START + 1 }, (_, i) => (
-        <div key={i} className="hour" style={{ height: i === END - START ? 0 : HOUR_PX }}>
-          <span>{formatHour(START + i)}</span>
+      {Array.from({ length: END - first + 1 }, (_, i) => (
+        <div key={i} className="hour" style={{ height: i === END - first ? 0 : HOUR_PX }}>
+          <span>{formatHour(first + i)}</span>
         </div>
       ))}
       {items.map((item, i) => {
@@ -47,14 +48,14 @@ function DayGrid({ items, isToday }) {
             key={i}
             className={`slot ${item.priority?.toLowerCase() ?? ""} ${minutes < 40 ? "short" : ""}`}
             style={{
-              top: (toMinutes(item.start) - START * 60) * (HOUR_PX / 60),
+              top: (toMinutes(item.start) - first * 60) * (HOUR_PX / 60),
               height: Math.max(minutes * (HOUR_PX / 60), 20),
               fontSize: minutes < 20 ? 12 : undefined,
             }}
             title={item.title}
           >
             <strong>{item.title}</strong>
-            <span style={{ whiteSpace: "nowrap" }}>{formatTime(item.start)} to {formatTime(item.end)}</span>
+            <span style={{ whiteSpace: "nowrap" }}>{formatTime(item.start)} to {formatTime(item.end)}{item.late && ", after its deadline"}</span>
           </div>
         );
       })}
@@ -90,6 +91,8 @@ export default function Schedule() {
   const timeline = plan?.timeline ?? [];
   const items = timeline.filter((i) => i.date === selectedKey);
   const unscheduled = plan?.unscheduled ?? [];
+  const nextDate = timeline.find((i) => i.date > selectedKey)?.date;
+  const nextDay = nextDate && new Date(`${nextDate}T00:00`);
   const days = weekOf(anchor);
   const shift = (weeks) => {
     const next = new Date(anchor);
@@ -102,7 +105,7 @@ export default function Schedule() {
       <div className="page-head">
         <div>
           <h1>Schedule</h1>
-          <p>Athena fits your pending tasks into the next five days, 9 AM to 5 PM, most important first.</p>
+          <p>Athena fits your open tasks into the next five days, 9 AM to 5 PM, earliest deadline first.</p>
         </div>
       </div>
 
@@ -152,6 +155,11 @@ export default function Schedule() {
                   ? "Nothing is planned for this day. Days with tasks show a count above."
                   : "Nothing to schedule. Add a task with a time estimate and it will appear here."}
               </p>
+              {nextDay && (
+                <button type="button" className="btn" onClick={() => { setSelected(nextDay); setAnchor(nextDay); }}>
+                  Go to {nextDay.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+                </button>
+              )}
               {!timeline.length && <Link to="/planner" className="btn">Open planner</Link>}
             </div>
           )}
