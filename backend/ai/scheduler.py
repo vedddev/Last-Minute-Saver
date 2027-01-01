@@ -28,30 +28,32 @@ def schedule_tasks(tasks, available_hours):
 
         remaining = hours * 60
 
-        while tasks:
+        waiting = []
 
-            task = tasks[0]
+        for task in tasks:
 
-            if task["estimated_time"] <= remaining:
+            # Too long for what's left of today: keep it for a later day
+            # and carry on with the tasks that do fit
+            if task["estimated_time"] > remaining:
+                waiting.append(task)
+                continue
 
-                start = current_day
+            start = current_day
 
-                end = start + timedelta(minutes=task["estimated_time"])
+            end = start + timedelta(minutes=task["estimated_time"])
 
-                timeline.append({
-                    "title": task["title"],
-                    "date": start.strftime("%Y-%m-%d"),
-                    "start": start.strftime("%H:%M"),
-                    "end": end.strftime("%H:%M"),
-                    "priority": task["priority"]
-                })
+            timeline.append({
+                "title": task["title"],
+                "date": start.strftime("%Y-%m-%d"),
+                "start": start.strftime("%H:%M"),
+                "end": end.strftime("%H:%M"),
+                "priority": task["priority"]
+            })
 
-                current_day = end
-                remaining -= task["estimated_time"]
-                tasks.pop(0)
+            current_day = end
+            remaining -= task["estimated_time"]
 
-            else:
-                break
+        tasks = waiting
 
         current_day = current_day.replace(hour=9, minute=0) + timedelta(days=1)
 

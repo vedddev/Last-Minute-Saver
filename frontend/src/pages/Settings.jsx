@@ -260,7 +260,7 @@ export default function Settings() {
   const changePassword = async (form) => {
     setPwSaving(true);
     try {
-      await api.put("/user/password", { current_password: form.current, new_password: form.newPass });
+      await api.put("/auth/password", { current_password: form.current, new_password: form.newPass });
       showToast("Password updated.");
       setShowPwModal(false);
     } catch (e) { showToast(e?.response?.data?.message ?? "Password change failed.", "error"); }
@@ -276,7 +276,7 @@ export default function Settings() {
   const handleDeleteAccount = async () => {
     setDeleteLoading(true);
     try {
-      await api.delete("/user/account");
+      await api.delete("/auth/account");
       localStorage.clear();
       window.location.href = "/login";
     } catch (e) { showToast(e?.response?.data?.message ?? "Delete failed.", "error"); setDeleteLoading(false); setShowDelete(false); }

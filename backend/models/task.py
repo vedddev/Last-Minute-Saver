@@ -22,4 +22,6 @@ class Task(db.Model):
 
     status = db.Column(db.String(30), default="Pending")
 
+    completed_at = db.Column(db.DateTime)
+
     created_at = db.Column(db.DateTime, server_default=db.func.now())

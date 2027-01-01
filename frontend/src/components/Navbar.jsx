@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   RiSearchLine,
@@ -7,10 +8,10 @@ import {
   RiSettings4Line,
   RiLogoutBoxLine,
   RiMoonLine,
-  RiCheckboxCircleLine,
   RiCloseLine,
 } from "react-icons/ri";
 import { useAuth } from "../context/AuthContext";
+import taskService from "../services/taskService";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getGreeting() {
@@ -29,13 +30,37 @@ function formatDate() {
 }
 
 // ─── Notification Dropdown ────────────────────────────────────────────────────
-const MOCK_NOTIFS = [
-  { id: 1, icon: RiCheckboxCircleLine, color: "#34d399", text: "3 tasks completed today", time: "2m ago", read: false },
-  { id: 2, icon: RiBellLine, color: "#a78bfa", text: "AI Coach has a new insight for you", time: "18m ago", read: false },
-  { id: 3, icon: RiCheckboxCircleLine, color: "#60a5fa", text: "Schedule updated for tomorrow", time: "1h ago", read: true },
-];
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-function NotifDropdown({ onClose }) {
+// Reminders for unfinished tasks that are overdue or due by tomorrow
+function buildReminders(tasks) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  return tasks
+    .filter((t) => !["completed", "done"].includes(t.status?.toLowerCase()))
+    .map((t) => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(t.deadline ?? "");
+      if (!match) return null;
+      const due = new Date(+match[1], match[2] - 1, +match[3]);
+      return { id: t.id, title: t.title, days: Math.round((due - today) / DAY_MS) };
+    })
+    .filter((t) => t && t.days <= 1)
+    .sort((a, b) => a.days - b.days)
+    .map(({ id, title, days }) => {
+      if (days < 0) return { id, title, color: "#f87171", when: `Overdue by ${-days} day${days === -1 ? "" : "s"}` };
+      if (days === 0) return { id, title, color: "#fbbf24", when: "Due today" };
+      return { id, title, color: "#60a5fa", when: "Due tomorrow" };
+    });
+}
+
+function NotifDropdown({ reminders, onClose }) {
+  const navigate = useNavigate();
+  const openTasks = (query) => {
+    navigate(query ? `/tasks?q=${encodeURIComponent(query)}` : "/tasks");
+    onClose();
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8, scale: 0.97 }}
@@ -67,9 +92,9 @@ function NotifDropdown({ onClose }) {
       >
         <span style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>Notifications</span>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 11, color: "#a78bfa", cursor: "pointer" }}>Mark all read</span>
           <button
             onClick={onClose}
+            aria-label="Close notifications"
             style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)", display: "flex" }}
           >
             <RiCloseLine size={16} />
@@ -77,49 +102,57 @@ function NotifDropdown({ onClose }) {
         </div>
       </div>
 
-      {MOCK_NOTIFS.map((n) => (
-        <motion.div
-          key={n.id}
-          whileHover={{ background: "rgba(255,255,255,0.04)" }}
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: 12,
-            padding: "13px 16px",
-            borderBottom: "1px solid rgba(255,255,255,0.04)",
-            cursor: "pointer",
-            background: n.read ? "transparent" : "rgba(124,58,237,0.05)",
-          }}
-        >
-          <div
+      {reminders.length === 0 && (
+        <p style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", margin: 0, padding: "18px 16px" }}>
+          No tasks are overdue or due soon.
+        </p>
+      )}
+
+      <div style={{ maxHeight: 320, overflowY: "auto" }}>
+        {reminders.map((n) => (
+          <motion.button
+            key={n.id}
+            onClick={() => openTasks(n.title)}
+            whileHover={{ background: "rgba(255,255,255,0.04)" }}
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: 10,
-              background: `${n.color}18`,
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              marginTop: 1,
+              alignItems: "flex-start",
+              gap: 12,
+              width: "100%",
+              padding: "13px 16px",
+              border: "none",
+              borderBottom: "1px solid rgba(255,255,255,0.04)",
+              cursor: "pointer",
+              background: "transparent",
+              textAlign: "left",
+              fontFamily: "inherit",
             }}
           >
-            <n.icon size={15} color={n.color} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 12, color: n.read ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.8)", margin: 0, lineHeight: 1.5 }}>
-              {n.text}
-            </p>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 3, display: "block" }}>{n.time}</span>
-          </div>
-          {!n.read && (
-            <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#7c3aed", marginTop: 6, flexShrink: 0 }} />
-          )}
-        </motion.div>
-      ))}
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 10,
+                background: `${n.color}18`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <RiBellLine size={15} color={n.color} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ fontSize: 12, color: "rgba(255,255,255,0.8)", margin: 0, lineHeight: 1.5, overflowWrap: "anywhere" }}>{n.title}</p>
+              <span style={{ fontSize: 11, color: n.color, marginTop: 3, display: "block" }}>{n.when}</span>
+            </div>
+          </motion.button>
+        ))}
+      </div>
 
       <div style={{ padding: "10px 16px" }}>
         <button
+          onClick={() => openTasks()}
           style={{
             width: "100%",
             padding: "8px",
@@ -131,7 +164,7 @@ function NotifDropdown({ onClose }) {
             cursor: "pointer",
           }}
         >
-          View all notifications
+          View all tasks
         </button>
       </div>
     </motion.div>
@@ -254,6 +287,7 @@ function AvatarDropdown({ onClose }) {
 
 // ─── Search Bar ───────────────────────────────────────────────────────────────
 function SearchBar() {
+  const navigate = useNavigate();
   const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -284,7 +318,11 @@ function SearchBar() {
         onChange={(e) => setQuery(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Search tasks, insights..."
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && query.trim()) navigate(`/tasks?q=${encodeURIComponent(query.trim())}`);
+        }}
+        placeholder="Search tasks..."
+        aria-label="Search tasks"
         style={{
           flex: 1,
           background: "transparent",
@@ -295,26 +333,6 @@ function SearchBar() {
           minWidth: 0,
         }}
       />
-      <AnimatePresence>
-        {!focused && (
-          <motion.span
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              fontSize: 11,
-              color: "rgba(255,255,255,0.18)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: 5,
-              padding: "1px 5px",
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-            }}
-          >
-            ⌘K
-          </motion.span>
-        )}
-      </AnimatePresence>
       <AnimatePresence>
         {query && (
           <motion.button
@@ -341,6 +359,7 @@ function SearchBar() {
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 export default function Navbar({ sidebarWidth = 240 }) {
+  const [reminders, setReminders] = useState([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showAvatar, setShowAvatar] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -348,7 +367,15 @@ export default function Navbar({ sidebarWidth = 240 }) {
   const notifRef = useRef(null);
   const avatarRef = useRef(null);
 
-  const unreadCount = MOCK_NOTIFS.filter((n) => !n.read).length;
+
+  // Load reminders on each page, and again whenever the list is opened
+  useEffect(() => {
+    let active = true;
+    taskService.getTasks()
+      .then((res) => { if (active) setReminders(buildReminders(res.data)); })
+      .catch(() => { /* reminders are optional; the page shows its own errors */ });
+    return () => { active = false; };
+  }, [showNotifs]);
 
   // Shadow on scroll
   useEffect(() => {
@@ -413,6 +440,7 @@ export default function Navbar({ sidebarWidth = 240 }) {
         {/* Notification bell */}
         <div ref={notifRef} style={{ position: "relative" }}>
           <motion.button
+            aria-label="Notifications"
             onClick={() => { setShowNotifs((v) => !v); setShowAvatar(false); }}
             whileHover={{ backgroundColor: "rgba(255,255,255,0.08)" }}
             whileTap={{ scale: 0.93 }}
@@ -431,7 +459,7 @@ export default function Navbar({ sidebarWidth = 240 }) {
             }}
           >
             <RiBellLine size={18} />
-            {unreadCount > 0 && (
+            {reminders.length > 0 && (
               <motion.span
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
@@ -450,7 +478,7 @@ export default function Navbar({ sidebarWidth = 240 }) {
           </motion.button>
 
           <AnimatePresence>
-            {showNotifs && <NotifDropdown onClose={() => setShowNotifs(false)} />}
+            {showNotifs && <NotifDropdown reminders={reminders} onClose={() => setShowNotifs(false)} />}
           </AnimatePresence>
         </div>
 

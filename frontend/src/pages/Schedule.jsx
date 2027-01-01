@@ -51,6 +51,11 @@ function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+// Local date as YYYY-MM-DD, the format the API uses
+function toDateKey(d) {
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+
 function fmtDate(d) { return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
 
 function parseTime(raw) {
@@ -86,6 +91,7 @@ function normaliseItems(raw) {
   return arr.map((item, i) => ({
     id: item.id ?? i,
     title: item.title ?? item.task ?? item.name ?? `Task ${i + 1}`,
+    date: item.date,
     start: item.start_time ?? item.start ?? item.time,
     end: item.end_time ?? item.end,
     priority: item.priority,
@@ -223,14 +229,16 @@ export default function Schedule() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetch(); }, [selected]);
+  useEffect(() => { fetch(); }, []);
 
   const shiftWeek = (dir) => {
     const d = new Date(anchor); d.setDate(d.getDate() + dir * 7);
     setAnchor(d);
   };
-  console.log("Schedule State:", schedule);
-  const items = normaliseItems(schedule);
+
+  const selectedKey = toDateKey(selected);
+  const items = normaliseItems(schedule).filter((item) => !item.date || item.date === selectedKey);
+  const unscheduled = schedule?.schedule?.unscheduled ?? [];
 
   // Group by period
   const groups = { morning: [], afternoon: [], evening: [] };
@@ -340,6 +348,24 @@ export default function Schedule() {
                   </p>
                 </div>
               </motion.div>
+
+              {/* Tasks that couldn't be placed */}
+              {!loading && unscheduled.length > 0 && (
+                <div style={{ background: "rgba(251,191,36,0.05)", border: "1px solid rgba(251,191,36,0.2)", borderRadius: 16, padding: "14px 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                    <RiAlertLine size={15} color="#fbbf24" />
+                    <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>Not scheduled</span>
+                  </div>
+                  {unscheduled.map((task, i) => (
+                    <div key={i} style={{ fontSize: 12, lineHeight: 1.7, color: "rgba(255,255,255,0.7)", overflowWrap: "anywhere" }}>
+                      {task.title}
+                      <span style={{ color: T.muted }}>
+                        {task.estimated_time ? " · doesn't fit in the next 5 days" : " · needs a time estimate"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Upcoming events */}
               <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}

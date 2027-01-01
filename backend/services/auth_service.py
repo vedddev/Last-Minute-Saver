@@ -20,6 +20,12 @@ class AuthService:
                 "message": "All fields are required."
             }, 400
 
+        if not all(isinstance(v, str) for v in (name, email, password)):
+            return {
+                "success": False,
+                "message": "Name, email and password must be text."
+            }, 400
+
         # Check existing user
         user = User.query.filter_by(email=email).first()
 
@@ -50,7 +56,8 @@ class AuthService:
             email = data.get("email")
             password = data.get("password")
 
-            if not email or not password:
+            if not isinstance(email, str) or not isinstance(password, str) \
+                    or not email or not password:
                 return {
                     "success": False,
                     "message": "Email and password are required."

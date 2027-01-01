@@ -300,7 +300,7 @@ function DonutChart({ pct, accent = "#34d399" }) {
       </svg>
       <div>
         <div style={{ fontSize: 13, fontWeight: 600, color: T.text, marginBottom: 4 }}>Completion Rate</div>
-        <div style={{ fontSize: 12, color: T.muted }}>Tasks finished on time</div>
+        <div style={{ fontSize: 12, color: T.muted }}>Tasks completed</div>
         <div style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 8, fontSize: 11, fontWeight: 600, color: accent, background: `${accent}15`, borderRadius: 6, padding: "3px 9px" }}>
           <RiCheckboxCircleLine size={12} />{p}% of all tasks
         </div>
@@ -407,7 +407,6 @@ export default function Analytics() {
     setLoading(true); setError(null);
     try {
       const res = await aiService.analyze();
-      console.log("Analytics API:", res.data);
       setData(res.data.analysis);
     } catch (e) {
       setError(e?.response?.data?.message ?? "Failed to load analytics.");
@@ -464,7 +463,7 @@ export default function Analytics() {
                 <StatCard icon={RiFireLine}            label="Current Streak"      value={streak !== null ? `${streak}d` : "—"}             accent="#f59e0b" delta={null}       sub="days in a row"         delay={0.06} />
                 <StatCard icon={RiCheckboxCircleLine}  label="Tasks Completed"     value={completedTasks ?? "—"}                            accent="#34d399" delta={null}       sub={totalTasks ? `of ${totalTasks}` : "total"} delay={0.12} />
                 <StatCard icon={RiTimeLine}            label="Focus Time"          value={focusTime !== null ? `${focusTime}h` : "—"}        accent="#60a5fa" delta={focusDelta} sub="this week"             delay={0.18} />
-                <StatCard icon={RiTrophyLine}          label="Completion Rate"     value={completionPct !== null ? `${completionPct}%` : "—"} accent="#fbbf24" delta={null}      sub="tasks on time"         delay={0.24} />
+                <StatCard icon={RiTrophyLine}          label="Completion Rate"     value={completionPct !== null ? `${completionPct}%` : "—"} accent="#fbbf24" delta={null}      sub="of all tasks"         delay={0.24} />
               </div>
 
               {/* ── Row 2: Score ring + Completion donut ── */}
@@ -478,15 +477,14 @@ export default function Analytics() {
                       <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>Performance breakdown</div>
                       {[
                         { label: "Task Completion", val: completionPct ?? 0, color: "#34d399" },
-                        { label: "On-time delivery", val: Math.round((completionPct ?? 0) * 0.9), color: "#60a5fa" },
-                        { label: "Focus sessions",  val: focusTime ? Math.min(focusTime * 5, 100) : 0, color: "#a78bfa" },
+                        { label: "On-time delivery", val: data?.on_time_rate ?? null, color: "#60a5fa" },
                       ].map(({ label, val, color }) => (
                         <div key={label} style={{ marginBottom: 10 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: T.muted, marginBottom: 4 }}>
-                            <span>{label}</span><span>{val}%</span>
+                            <span>{label}</span><span>{val === null ? "—" : `${val}%`}</span>
                           </div>
                           <div style={{ height: 5, borderRadius: 5, background: "rgba(255,255,255,0.07)", overflow: "hidden" }}>
-                            <motion.div initial={{ width: 0 }} animate={{ width: `${val}%` }} transition={{ delay: 0.5, duration: 0.9, ease: "easeOut" }}
+                            <motion.div initial={{ width: 0 }} animate={{ width: `${val ?? 0}%` }} transition={{ delay: 0.5, duration: 0.9, ease: "easeOut" }}
                               style={{ height: "100%", borderRadius: 5, background: `linear-gradient(90deg,${color},${color}88)` }} />
                           </div>
                         </div>
@@ -504,7 +502,7 @@ export default function Analytics() {
                       {[
                         { label: "Completed", val: completedTasks ?? 0, color: "#34d399" },
                         { label: "Total",     val: totalTasks ?? 0,    color: "#60a5fa" },
-                        { label: "Pending",   val: totalTasks && completedTasks ? totalTasks - completedTasks : 0, color: "#fbbf24" },
+                        { label: "Pending",   val: (totalTasks ?? 0) - (completedTasks ?? 0), color: "#fbbf24" },
                       ].map(({ label, val, color }) => (
                         <div key={label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <div style={{ width: 8, height: 8, borderRadius: "50%", background: color }} />

@@ -1,9 +1,8 @@
-import json
-
 from groq import Groq
 
 from config import Config
 from ai.prompts import TASK_PLANNER_PROMPT
+from utils.json_parser import parse_llm_json
 
 client = Groq(
     api_key=Config.GROQ_API_KEY
@@ -34,15 +33,4 @@ User:
         temperature=0.2
     )
 
-    output = response.choices[0].message.content
-
-    try:
-
-        return json.loads(output)
-
-    except Exception:
-
-        return {
-            "tasks": [],
-            "raw_output": output
-        }
+    return parse_llm_json(response.choices[0].message.content)
